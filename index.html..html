@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Acolhedor na estante</title>
+<style>
+:root{--bg:#f4f6fa;--fg:#101a33;--card:#fff;--blue:#14229a;--line:#f5cc00;--mat:#22252b;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1222;--fg:#eef1fa;--card:#182038;--blue:#3b4fd6}}
+:root[data-theme=dark]{--bg:#0d1222;--fg:#eef1fa;--card:#182038;--blue:#3b4fd6}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 12px}
+h2{font-size:1rem;margin:20px 0 6px}
+input{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:2px solid var(--blue);border-radius:6px;background:var(--card);color:var(--fg)}
+ol{list-style:none;margin:0;padding:6px;background:var(--blue);border-radius:6px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+li{background:var(--mat);color:#fff;border-left:4px solid var(--line);padding:8px;min-height:64px;overflow-wrap:anywhere}
+li b{display:block;color:#ff8a4c}
+li.off{opacity:.25}
+#q{min-width:0}
+li{padding:8px 3px}
+li span{display:block;width:fit-content;margin-top:6px;padding:2px 3px;background:var(--line);color:#000;font-weight:700;font-size:clamp(11px,3.4vw,15px);white-space:nowrap;border-radius:3px}
+li.hit{outline:4px solid var(--line);outline-offset:-4px}
+li{position:relative}
+li span{position:relative;z-index:1;background:transparent;color:#fff;opacity:.5}
+li span.sel{background:var(--line);color:#000;opacity:1}
+li{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:76px}
+li b{position:absolute;top:6px;left:6px}
+li span{margin-top:8px;opacity:.25}
+li span.sel{opacity:1}
+#n{overflow-wrap:anywhere}
+li{overflow:hidden}
+li{padding:26px 3px 24px;min-height:110px}
+li::before{content:"FUNDO";position:absolute;top:9px;left:0;right:0;text-align:center;font:700 11px system-ui,sans-serif;letter-spacing:.06em;color:#9aa3b8}
+li::after{content:"FRENTE";position:absolute;bottom:6px;left:0;right:0;text-align:center;font:700 11px system-ui,sans-serif;letter-spacing:.06em;color:#9aa3b8}
+li span{font-size:clamp(10px,3vw,14px)}
+</style>
+</head>
+<body>
+<main>
+<h1>Acolhedor na estante</h1>
+<form id="f" style="display:flex;gap:8px"><input id="q" type="search" placeholder="Digite o código do produto" aria-label="Código da ferramenta" autocomplete="off"><button style="padding:0 16px;border:0;border-radius:6px;background:var(--blue);color:#fff;font:700 1rem system-ui,sans-serif">Pesquisar</button></form>
+<p id="n" role="status" style="font-size:1.25rem;font-weight:700"></p>
+<div id="s"></div>
+</main>
+<script>
+// Uma linha por ferramenta: "código":["nome","posição"]
+const F={
+"2G5.813.295":["2G5.813.295","A2","","VW000942Z\n1 MÓDULO"],
+"2G5.813.296":["2G5.813.296","A2","","VW000943Z\n1 MÓDULO"],
+"26.321.818":["26.321.818","A2","","GM000430Z\n2 MÓDULOS"],
+"26.321.819":["26.321.819","A2","","GM000431Z\n2 MÓDULOS"],
+"2G5.813.327":["2G5.813.327","A1","","VW 000938\n1 MÓDULO (SINGELO)","inv"],
+"2G5.813.328":["2G5.813.328","A1","","VW 000939\n1 MÓDULO (SINGELO)","inv"],
+"2G5.807.305":["2G5.807.305","A1","","VW001214Z\n2 MÓDULOS","inv"],
+"2G5.807.557":["2G5.807.557","B6","","Projeto Saga\nVW0001217\nCMM Toro\nMódulos 3"],
+};
+const s=document.getElementById("s");
+for(const [p,t] of [["A","Prateleira A (superior)"],["B","Prateleira B (inferior)"]]){
+  s.insertAdjacentHTML("beforeend",`<h2>${t}</h2><ol id="${p}"></ol>`);
+  for(let i=1;i<=6;i++){
+    const li=document.createElement("li"),b=document.createElement("b");
+    b.textContent=p+i;
+    li.id="L"+p+i;
+    li.append(b);
+    for(const f of Object.values(F).filter(f=>f[1]===p+i)){const c=document.createElement("span");c.textContent=f[0];c.dataset.code=f[0];const m=/^(VW|GM)/i.exec((f[3]||"").trim());if(m)c.textContent=f[0]+"   "+m[1].toUpperCase();li.append(c);}
+    document.getElementById(p).append(li);
+  }
+}
+const limpa=x=>x.toUpperCase().replace(/[^A-Z0-9]/g,"");
+const q=document.getElementById("q");
+function pesquisar(){
+  const t=limpa(q.value);
+  const todos=Object.keys(F);
+  let achados=todos.filter(c=>limpa(c)===t);
+  if(!achados.length&&t.length>=3) achados=todos.filter(c=>limpa(c).includes(t)||limpa(F[c][3]||"").includes(t));
+  const pos=achados.map(c=>"L"+F[c][1]);
+  for(const li of document.querySelectorAll("li")){
+    li.classList.toggle("hit",pos.includes(li.id));
+    for(const s of li.querySelectorAll("span"))s.classList.toggle("sel",achados.includes(s.dataset.code));
+    li.classList.toggle("off",!!pos.length&&!pos.includes(li.id));
+  }
+  document.getElementById("n").innerText=achados.map(c=>{const f=F[c];const ex=f[3]||"";return [f[1]+(f[2]?" ("+f[2]+")":"")].concat(ex?ex.split("\n").reverse():[],f[0]).join("\n");}).join("\n\n")||(t?"Código não encontrado.":"");
+}
+document.getElementById("f").onsubmit=e=>{e.preventDefault();q.blur();pesquisar();};
+q.oninput=()=>{if(!q.value)pesquisar();};
+</script>
+</body>
+</html>
